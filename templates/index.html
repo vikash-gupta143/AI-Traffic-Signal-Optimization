@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>🚦 AI Traffic Signal Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <h1>🚦 AI Traffic Signal Optimization</h1>
+    <p class="subtitle">Live Traffic Detection & Smart Signal Timing</p>
+
+    <div class="buttons">
+        <button id="btn-mobile-on" class="btn mobile">📱 Mobile Camera ON (North)</button>
+        <button id="btn-mobile-off" class="btn primary">🎞 All Videos</button>
+        <button id="btn-recompute" class="btn recompute">🔄 Recompute AI</button>
+        <button id="btn-start" class="btn green">▶️ Start AI Signal</button>
+        <button id="btn-stop" class="btn red">⏹ Stop Signal</button>
+    </div>
+
+    <div id="status-bar" class="status-bar">
+        <span>Last Updated: <b id="last-updated">—</b></span>
+        <span>Total Vehicles: <b id="total-vehicles">0</b></span>
+        <span>Signal: <b id="signal-status">—</b></span>
+    </div>
+
+    <div id="dashboard" class="grid"></div>
+
+    <h2 class="history-title">📋 Traffic History</h2>
+    <div id="history" class="history"></div>
+
+    <!-- ============ Fullscreen Modal ============ -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">NORTH ROAD</h2>
+                <div class="modal-actions">
+                    <button id="btn-modal-fullscreen" class="btn-small">⛶ Fullscreen</button>
+                    <button id="btn-modal-close" class="btn-small close">✖ Close</button>
+                </div>
+            </div>
+            <img id="modal-img" src="" alt="Maximized view">
+            <div id="modal-stats" class="modal-stats"></div>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
