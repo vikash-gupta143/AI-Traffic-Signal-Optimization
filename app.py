@@ -1,3 +1,4 @@
+import os                      # ⬅️ यह line जोड़ी गई है (PORT के लिए ज़रूरी)
 import time
 import threading
 import cv2
@@ -24,7 +25,7 @@ CAMERA_URLS = {
 }
 
 # ============================================================
-# ⚡ PERFORMANCE SETTINGS
+# ⚡ PERFORMANCE SETTINGS (Render CPU के लिए थोड़ा हल्का)
 # ============================================================
 JPEG_QUALITY = 50
 DISPLAY_MAX_WIDTH = 480
@@ -287,7 +288,6 @@ print("=" * 60)
 init_video_sources()
 print("✅ Video sources ready!")
 
-# अगर alerts module है तो:
 try:
     from src.alerts import start_alert_monitor
     # start_alert_monitor(traffic_state, video_sources, get_last_frame_time)
