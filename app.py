@@ -1,4 +1,4 @@
-import os                      # ⬅️ यह line जोड़ी गई है (PORT के लिए ज़रूरी)
+import os
 import time
 import threading
 import cv2
@@ -15,7 +15,7 @@ app = Flask(__name__)
 ROADS = ["north", "south", "east", "west"]
 
 # ============================================================
-# ⚠️ यहाँ अपने कैमरों के URL सेट करें
+# ⚠️ CAMERA URLS
 # ============================================================
 CAMERA_URLS = {
     "north": "video",
@@ -25,12 +25,12 @@ CAMERA_URLS = {
 }
 
 # ============================================================
-# ⚡ PERFORMANCE SETTINGS (Render CPU के लिए थोड़ा हल्का)
+# ⚡ ULTRA-LIGHT PERFORMANCE SETTINGS (Render CPU के लिए)
 # ============================================================
-JPEG_QUALITY = 50
-DISPLAY_MAX_WIDTH = 480
-STREAM_FPS_DELAY = 0.04
-DETECTION_INTERVAL = 1.5
+JPEG_QUALITY = 25                # बहुत कम quality
+DISPLAY_MAX_WIDTH = 240          # बहुत छोटा frame
+STREAM_FPS_DELAY = 0.15          # ~6 fps
+DETECTION_INTERVAL = 8.0         # हर 8 sec में एक road (CPU बचाने के लिए)
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -47,7 +47,7 @@ traffic_state = {
     "source":          {r: "video" for r in ROADS},
 }
 
-# ---------------- YOLO (GPU/CPU) ----------------
+# ---------------- YOLO ----------------
 print("🔄 YOLO model load हो रहा है...")
 print(f"🚀 Device: {device.upper()}")
 if device == "cuda":
@@ -70,15 +70,16 @@ yolo_lock = threading.Lock()
 def run_yolo(frame):
     try:
         h, w = frame.shape[:2]
-        if w > 480:
-            scale = 480 / w
-            small = cv2.resize(frame, (480, int(h * scale)))
+        # Detection के लिए frame को 320px पर resize
+        if w > 320:
+            scale = 320 / w
+            small = cv2.resize(frame, (320, int(h * scale)))
         else:
             scale = 1.0
             small = frame
 
         with yolo_lock:
-            results = model(small, verbose=False, conf=0.3, device=device)[0]
+            results = model(small, verbose=False, conf=0.4, device=device)[0]
 
         boxes = []
         for box in results.boxes:
@@ -143,7 +144,7 @@ class VideoSource:
 
             with self.lock:
                 self.latest_raw_frame = frame
-            time.sleep(0.005)
+            time.sleep(0.01)
 
     def get_display_frame(self):
         with self.lock:
@@ -153,11 +154,11 @@ class VideoSource:
             count = self.last_count
 
         for (x1, y1, x2, y2, label) in boxes:
-            color = COLORS[label]
-            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
-            cv2.putText(frame, label, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+            cv2.rectangle(frame, (x1, y1), (x2, y2), COLORS[label], 2)
+            cv2.putText(frame, label, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, COLORS[label], 1)
 
-        cv2.putText(frame, f"{self.road.upper()} | {count}", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+        cv2.putText(frame, f"{self.road.upper()} | {count}",
+                    (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
 
         h, w = frame.shape[:2]
         if w > DISPLAY_MAX_WIDTH:
@@ -277,7 +278,7 @@ def start_signal(): simulator.start(); return jsonify({"status": "ok"})
 def stop_signal(): simulator.stop(); return jsonify({"status": "ok"})
 
 # ============================================================
-# INITIALIZATION — gunicorn-compatible (if __name__ के बाहर)
+# INITIALIZATION — gunicorn-compatible
 # ============================================================
 init_db()
 print("=" * 60)
@@ -287,13 +288,6 @@ print("=" * 60)
 
 init_video_sources()
 print("✅ Video sources ready!")
-
-try:
-    from src.alerts import start_alert_monitor
-    # start_alert_monitor(traffic_state, video_sources, get_last_frame_time)
-except ImportError:
-    print("⚠️ Alert monitor module not found, skipping...")
-
 print("✅ Ready for gunicorn!")
 
 if __name__ == "__main__":
