@@ -17,14 +17,10 @@ ROADS = ["north", "south", "east", "west"]
 # ⚠️ यहाँ अपने कैमरों के URL सेट करें
 # ============================================================
 CAMERA_URLS = {
-    # North रोड पर आपका फोन (IP Webcam ऐप से)
-    # ⚠️ अगर आपका IP अलग है (जैसे 192.168.1.5), तो उसे यहाँ बदल दें
-    "north": "video", 
-    
-    # बाकी तीन रोड्स पर अभी के लिए वीडियो फाइलें चलेंगी
-    "south": "video",  
-    "east":  "video",  
-    "west":  "video"   
+    "north": "video",
+    "south": "video",
+    "east":  "video",
+    "west":  "video"
 }
 
 # ============================================================
@@ -50,7 +46,7 @@ traffic_state = {
     "source":          {r: "video" for r in ROADS},
 }
 
-# ---------------- YOLO (GPU पर) ----------------
+# ---------------- YOLO (GPU/CPU) ----------------
 print("🔄 YOLO model load हो रहा है...")
 print(f"🚀 Device: {device.upper()}")
 if device == "cuda":
@@ -279,11 +275,27 @@ def start_signal(): simulator.start(); return jsonify({"status": "ok"})
 @app.route("/api/signal/stop", methods=["POST"])
 def stop_signal(): simulator.stop(); return jsonify({"status": "ok"})
 
+# ============================================================
+# INITIALIZATION — gunicorn-compatible (if __name__ के बाहर)
+# ============================================================
+init_db()
+print("=" * 60)
+print("🚦 AI Traffic Signal Optimization Server")
+print(f"🚀 Device: {device.upper()}")
+print("=" * 60)
+
+init_video_sources()
+print("✅ Video sources ready!")
+
+# अगर alerts module है तो:
+try:
+    from src.alerts import start_alert_monitor
+    # start_alert_monitor(traffic_state, video_sources, get_last_frame_time)
+except ImportError:
+    print("⚠️ Alert monitor module not found, skipping...")
+
+print("✅ Ready for gunicorn!")
+
 if __name__ == "__main__":
-    init_db()
-    print("=" * 60)
-    print("🚦 Server: http://127.0.0.1:5000")
-    print("=" * 60)
-    init_video_sources()
-    print("✅ Ready!")
-    app.run(debug=True, use_reloader=False, threaded=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(debug=False, host="0.0.0.0", port=port, use_reloader=False, threaded=True)
