@@ -15,22 +15,22 @@ app = Flask(__name__)
 ROADS = ["north", "south", "east", "west"]
 
 # ============================================================
-# ⚠️ CAMERA URLS
+# ⚠️ सिर्फ North वीडियो चलेगी (Render CPU बचाने के लिए)
 # ============================================================
 CAMERA_URLS = {
     "north": "video",
-    "south": "video",
-    "east":  "video",
-    "west":  "video"
+    "south": "off",
+    "east":  "off",
+    "west":  "off"
 }
 
 # ============================================================
-# ⚡ ULTRA-LIGHT PERFORMANCE SETTINGS (Render CPU के लिए)
+# ⚡ PERFORMANCE SETTINGS (Render CPU के लिए)
 # ============================================================
-JPEG_QUALITY = 25                # बहुत कम quality
-DISPLAY_MAX_WIDTH = 240          # बहुत छोटा frame
-STREAM_FPS_DELAY = 0.15          # ~6 fps
-DETECTION_INTERVAL = 8.0         # हर 8 sec में एक road (CPU बचाने के लिए)
+JPEG_QUALITY = 30
+DISPLAY_MAX_WIDTH = 320
+STREAM_FPS_DELAY = 0.1
+DETECTION_INTERVAL = 5.0
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -70,7 +70,6 @@ yolo_lock = threading.Lock()
 def run_yolo(frame):
     try:
         h, w = frame.shape[:2]
-        # Detection के लिए frame को 320px पर resize
         if w > 320:
             scale = 320 / w
             small = cv2.resize(frame, (320, int(h * scale)))
@@ -203,6 +202,9 @@ def init_video_sources():
 
     for road in ROADS:
         url = CAMERA_URLS.get(road)
+        if url == "off":
+            print(f"⏸️ {road.upper()} disabled (CPU बचाने के लिए)")
+            continue
         if url and url != "video":
             vs = VideoSource(road, "mobile", url)
             traffic_state["source"][road] = "mobile"
@@ -278,7 +280,7 @@ def start_signal(): simulator.start(); return jsonify({"status": "ok"})
 def stop_signal(): simulator.stop(); return jsonify({"status": "ok"})
 
 # ============================================================
-# INITIALIZATION — gunicorn-compatible
+# INITIALIZATION
 # ============================================================
 init_db()
 print("=" * 60)
